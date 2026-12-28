@@ -1,6 +1,6 @@
 # Pinterest Plugin for Claude (unofficial)
 
-A Claude plugin that finds ideas on Pinterest and shows them as pictures beside your chat. You can also connect your own Pinterest account, so Claude can work with your boards and Pins through the official [Pinterest v5 API](https://developers.pinterest.com/docs/api/v5/).
+A Claude plugin that finds ideas on Pinterest and shows them as pictures in your chat. You can also connect your own Pinterest account, so Claude can work with your boards and Pins through the official [Pinterest v5 API](https://developers.pinterest.com/docs/api/v5/).
 
 This project is not made, endorsed or supported by Pinterest or Anthropic.
 
@@ -29,25 +29,27 @@ The three Pinterest settings are optional. Leave them empty if you only want to 
 
 Or just ask: "find me some Pinterest ideas for a home office".
 
-- **You get a picture board:** a few directions, each with its Pins shown as pictures. Select a picture to open its Pin. This needs no Pinterest login.
-- **In the Claude desktop app,** the board opens in the Browser pane beside the chat, with Pinterest's own search in another tab. Pinterest may ask you to log in before you can browse that one.
-- **In a terminal or editor,** you get addresses to open in your browser.
+- **You get pictures in the chat,** numbered and grouped into a few directions. Select a picture to open its Pin. This needs no Pinterest login.
+- **Select "More like this"** under a picture, or say "more like number 7". Claude looks at that picture and finds others in the same style.
+- **Where the chat can't draw pictures,** such as in a terminal, they open as a page instead, and you ask for more by number.
 - **The agent** (`pinterest-scout`) chooses the directions and Pins. It uses web search limited to pinterest.com. It reads titles and descriptions, not the pictures, and doesn't scrape Pinterest's pages.
 
 ### How the pictures work
 
-The board is a page served from your own computer to your own computer, and it lasts until the Claude session ends. Titles and pictures come from Pinterest's public embed service and load straight from Pinterest, so nothing is copied or saved. Pins that were deleted or have no preview are left out.
+Titles and pictures come from Pinterest's public embed service. The pictures load straight from Pinterest, so the plugin doesn't save copies. Pins that were deleted or have no preview are left out. When you ask for more like one picture, that picture is sent to Claude so it can see the style.
+
+The gallery uses [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), so it needs an app that supports them. The fallback page is served from your own computer to your own computer, and lasts until the Claude session ends.
 
 ## Connector tools
 
-All of these except `show_picture_board` need a connected account.
+All of these except `show_pictures` and `look_at_pin` need a connected account.
 
 | Area | Tools |
 | --- | --- |
 | Account | `connect_account`, `get_account`, `get_account_analytics` |
 | Boards | `list_boards`, `get_board`, `list_board_sections`, `search_my_boards`, `create_board` |
 | Pins | `list_pins`, `list_board_pins`, `get_pin`, `search_my_pins`, `get_pin_analytics`, `create_pin`, `update_pin`, `delete_pin` |
-| Pictures | `show_picture_board` |
+| Pictures | `show_pictures`, `look_at_pin` |
 | All of Pinterest | `search_pinterest` (a Pinterest beta feature that most apps can't use) |
 
 The connector can't read your home feed, and it doesn't create video or carousel Pins. The agent can only use tools that read.

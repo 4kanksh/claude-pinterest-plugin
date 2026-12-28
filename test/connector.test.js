@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { BoardServer, pinId } from "../src/board.js";
+import { pinId } from "../src/board.js";
 import { PinterestClient } from "../src/client.js";
+import { GALLERY_TYPE, GALLERY_URI } from "../src/gallery.js";
 import { authorizeUrl, startLogin, waitForCode } from "../src/login.js";
 import { createServer } from "../src/server.js";
 
@@ -35,9 +36,9 @@ async function connect(cfg, handler, options) {
   };
   const [a, b] = InMemoryTransport.createLinkedPair();
   await createServer(new PinterestClient(cfg, fakeFetch), options).connect(a);
-  const client = new Client({ name: "test", version: "1" });
+  const client = new Client({ name: "test", version: "1" }, { capabilities: options?.capabilities ?? {} });
   await client.connect(b);
-  return { calls, call: (name, args = {}) => client.callTool({ name, arguments: args }) };
+  return { calls, client, call: (name, args = {}) => client.callTool({ name, arguments: args }) };
 }
 
 async function savedLogin(name, tokens) {
@@ -182,7 +183,7 @@ for (const entry of ["src", "dist"]) {
     const client = new Client({ name: "test", version: "1" });
     await client.connect(transport);
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 18);
+    assert.equal(tools.length, 19);
     assert.deepEqual(
       tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(),
       ["connect_account", "create_board", "create_pin", "delete_pin", "update_pin"],
@@ -207,33 +208,64 @@ test("recognises only Pin addresses on Pinterest", () => {
   }
 });
 
-test("shows Pins as pictures on a page only this computer can open", async () => {
-  const requests = [];
-  const boards = new BoardServer(async (url, options) => {
-    requests.push({ url, options });
+const PNG = Buffer.from("89504e470d0a1a0a00", "hex");
+function fakePinterest(requests = []) {
+  return async (url, options) => {
+    requests.push({ url: String(url), options });
+    if (String(url).startsWith("https://i.pinimg.com/")) return new Response(PNG, { headers: { "Content-Type": "image/png" } });
     const pin = new URL(url).searchParams.get("url");
     if (pin.includes("/404/")) return json(400, { error: "not found" });
     const host = pin.includes("/666/") ? "evil.example" : "i.pinimg.com";
     return json(200, { title: "<script>alert(1)</script>", author_name: "A & B", thumbnail_url: `https://${host}/236x/a.jpg` });
-  });
-  const { calls, call } = await connect(config({ accessToken: "tok" }), () => json(200, {}), { boards });
-  const pins = ["1", "1", "404", "666"].map((n) => `https://www.pinterest.com/pin/${n}/`);
-  const result = JSON.parse(
-    (await call("show_picture_board", { title: "Balcony", directions: [{ name: "Jungle", search: "balcony jungle", pins }] })).content[0].text,
-  );
-  assert.deepEqual(result.shown, [{ direction: "Jungle", pictures: 1 }]);
-  assert.equal(result.skipped.length, 2);
-  assert.equal(calls.length, 0);
-  assert.ok(requests.every((r) => !JSON.stringify(r.options.headers).includes("tok")));
+  };
+}
+const boardOf = (...ids) => ({
+  title: "Balcony",
+  directions: [{ name: "Jungle", search: "balcony jungle", pins: ids.map((n) => `https://www.pinterest.com/pin/${n}/`) }],
+});
 
-  const page = await fetch(result.url);
+test("shows pictures in the chat when the app can draw them", async () => {
+  const { client, call } = await connect(config(), () => assert.fail("needs no account"), {
+    publicFetch: fakePinterest(),
+    capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [GALLERY_TYPE] } } },
+  });
+  const { structuredContent } = await call("show_pictures", boardOf(1, 1, 404, 666, 2));
+  assert.equal(structuredContent.shown_in_chat, true);
+  assert.equal(structuredContent.open_this_page_instead, undefined);
+  assert.deepEqual(structuredContent.directions[0].pictures.map((p) => [p.number, p.id]), [[1, "1"], [2, "2"]]);
+  assert.equal(structuredContent.skipped.length, 2);
+
+  const tool = (await client.listTools()).tools.find((t) => t.name === "show_pictures");
+  assert.equal(tool._meta.ui.resourceUri, GALLERY_URI);
+  const [page] = (await client.readResource({ uri: GALLERY_URI })).contents;
+  assert.equal(page.mimeType, GALLERY_TYPE);
+  assert.deepEqual(page._meta.ui.csp, { resourceDomains: ["https://i.pinimg.com"] });
+  assert.doesNotMatch(page.text, /innerHTML/);
+});
+
+test("otherwise shows them on a page only this computer can open", async () => {
+  const requests = [];
+  const { call } = await connect(config({ accessToken: "tok-private" }), () => json(200, {}), { publicFetch: fakePinterest(requests) });
+  const { structuredContent } = await call("show_pictures", boardOf(1, 404));
+  assert.equal(structuredContent.shown_in_chat, false);
+  assert.ok(!JSON.stringify(requests).includes("tok-private"));
+
+  const address = structuredContent.open_this_page_instead;
+  const page = await fetch(address);
   const html = await page.text();
   assert.match(page.headers.get("content-security-policy"), /default-src 'none'; img-src https:\/\/i\.pinimg\.com;/);
   assert.match(html, /<img src="https:\/\/i\.pinimg\.com\/236x\/a\.jpg"/);
-  assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script|evil\.example/);
-  assert.equal((await fetch(new URL("/guess", result.url))).status, 404);
-  assert.equal((await fetch(result.url.replace("127.0.0.1", "localhost")).catch(() => ({ status: 404 }))).status, 404);
+  assert.match(html, /1\. &lt;script&gt;/);
+  assert.doesNotMatch(html, /<script/);
+  assert.equal((await fetch(new URL("/guess", address))).status, 404);
+  assert.equal((await fetch(address.replace("127.0.0.1", "localhost")).catch(() => ({ status: 404 }))).status, 404);
+});
+
+test("lets Claude look at one Pin's picture", async () => {
+  const { call } = await connect(config(), () => assert.fail("needs no account"), { publicFetch: fakePinterest() });
+  const { content } = await call("look_at_pin", { pin: "https://www.pinterest.com/pin/1/" });
+  assert.deepEqual(content[0], { type: "image", data: PNG.toString("base64"), mimeType: "image/png" });
+  assert.equal((await call("look_at_pin", { pin: "https://evil.example/pin/1/" })).isError, true);
 });
 
 test("the agent can only use read-only connector tools that exist", async () => {

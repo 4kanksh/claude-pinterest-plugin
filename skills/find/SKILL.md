@@ -1,6 +1,6 @@
 ---
 name: find
-description: Find ideas and inspiration on Pinterest. Opens Pinterest's search beside the chat and shows the best ideas as pictures, grouped by direction. Use when the user asks for inspiration, ideas, a moodboard or a look "from Pinterest", or asks to open or search Pinterest.
+description: Find ideas and inspiration on Pinterest and show them as pictures in the chat, grouped by direction, with a "More like this" button on each. Use when the user asks for inspiration, ideas, a moodboard or a look "from Pinterest", asks for more like a picture this plugin showed (by its number, its Pin address or its button), or asks to open or search Pinterest.
 argument-hint: "[what you want ideas for]"
 ---
 
@@ -10,31 +10,31 @@ Request: $ARGUMENTS
 
 If the request is empty, use what the conversation is about. If that gives no topic either, ask what they want ideas for and stop.
 
-## 1. Open Pinterest beside the chat
+The user wants to see pictures in the chat, not a list of links and not a separate pane.
 
-Turn the request into a short Pinterest search of two to six words. Leave out names, addresses and other personal details. The address is `https://www.pinterest.com/search/pins/?q=` followed by the search, URL-encoded.
+## New ideas
 
-Open it before searching, so there is something to look at straight away:
+1. Start the `pinterest-inspiration:pinterest-scout` agent with the request and any details that matter, such as budget, size, colours or what they already dislike. Say whether to look at their own boards.
+2. Call this plugin's `show_pictures` tool with the agent's directions and Pin addresses.
 
-- **Claude desktop app** (tools whose names end in `Claude_Browser__preview_start` and `Claude_Browser__navigate`): if a Pinterest tab is already open, `navigate` that tab. Otherwise call `preview_start` with the address as `url`. Then bring it to the front with `mcp__ccd_view__show_pane`, `pane: "preview"`. Any of these may be deferred: load them with ToolSearch first. If `show_pane` is missing or says nothing was shown, tell the user to open the Browser pane.
-- **Anywhere else:** there is no pane to open. Give the address as a link and carry on.
+## More like one picture
 
-If Pinterest asks for a login, tell the user they can log in there themselves. Never type a login, get around the login box, or sign up for them. The page is for the user to browse: don't collect results by reading or scrolling it. This applies to Pinterest's pages, not to the picture board.
+The request names a Pin address or a picture's number. Numbers are in the last `show_pictures` result.
 
-## 2. Send the agent
+1. Call `look_at_pin` with that Pin's address, and look at the picture: subject, style, colours, mood, and whether it is tall or wide.
+2. Send the agent those traits as one narrow request, for two or three close variations. Give it the addresses of the Pins already shown, to leave out.
+3. Call `show_pictures` with what it returns.
 
-Start the `pinterest-inspiration:pinterest-scout` agent with the request and any details that matter, such as budget, size, colours or what they already dislike. Say whether to look at their own boards.
+## After the pictures
 
-## 3. Share the results
+Reply with one short line for each direction, and anything the agent said limited the search. Leave out the Pin links: each picture opens its Pin. Don't describe pictures you haven't looked at. Mention once that they can use "More like this" or say a picture's number.
 
-The user wants to see pictures, not a list of links.
+If the result has `shown_in_chat: false`, this app can't draw pictures in the chat. Open `open_this_page_instead` in the Browser pane if there is one (a tool ending in `Claude_Browser__preview_start`, then `mcp__ccd_view__show_pane` with `pane: "preview"`; load them with ToolSearch if needed). Otherwise give the user the address. Say why it opened there. That page has no buttons, so they ask by number.
 
-1. Call this plugin's `show_picture_board` tool with the agent's directions and Pin addresses.
-2. Open the address it returns in the Browser pane, in a new tab in front of the Pinterest search, with `preview_start`. Then call `show_pane` again if it exists. Where there is no Browser pane, give the user the address to open in their browser.
-3. Reply with one short line for each direction, and anything the agent said limited the search. Leave out the Pin links: each picture opens its Pin. Don't describe the pictures unless you have looked at them.
+If `show_pictures` fails or isn't available, give the directions with their links and say why there are no pictures.
 
-If the tool fails or isn't available, give the directions with their links and say why there are no pictures.
+## Opening Pinterest itself
 
-Then ask which direction they like. When they pick one or change the brief, send the agent again for that direction and show a new board.
+Only when the user asks to open or browse Pinterest: open `https://www.pinterest.com/search/pins/?q=` followed by a short URL-encoded search, in the Browser pane if there is one, or give it as a link. Leave names, addresses and other personal details out of the search. If Pinterest asks for a login, the user does that themselves: never type a login, get around the login box, or sign up for them. "Continue with Google" may not open in the Browser pane; email and password is the way in there. Don't collect results by reading or scrolling Pinterest's pages.
 
 Save, create or change a Pin or board only when the user asks for it.

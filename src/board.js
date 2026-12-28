@@ -18,7 +18,7 @@ export function pinId(address) {
 }
 
 /** Looks a Pin up with Pinterest's public embed service. No login or token is sent. */
-async function lookUp(address, fetchImpl) {
+export async function lookUp(address, fetchImpl = fetch) {
   const id = pinId(address);
   if (!id) return { address, problem: "not a Pin address" };
   const link = `https://www.pinterest.com/pin/${id}/`;
@@ -71,7 +71,7 @@ footer { font-size: 12px; color: var(--quiet); }
 export function renderBoard({ title, directions }, nonce) {
   const pin = (p) => `<a class="pin" href="${escape(p.link)}" target="_blank" rel="noopener noreferrer">
 <img src="${escape(p.image)}" width="${p.width}" height="${p.height}" alt="${escape(p.title || "Pin")}" referrerpolicy="no-referrer">
-${p.title ? `<b>${escape(p.title)}</b>` : ""}${p.author ? `<span>${escape(p.author)}</span>` : ""}</a>`;
+<b>${p.number}. ${escape(p.title || "Untitled Pin")}</b>${p.author ? `<span>${escape(p.author)}</span>` : ""}</a>`;
   const section = (d) => `<section><h2>${escape(d.name)}</h2>
 ${d.note ? `<p class="note">${escape(d.note)}</p>` : ""}
 <div class="pins">${d.pins.map(pin).join("\n")}</div>
@@ -84,14 +84,36 @@ ${directions.map(section).join("\n")}
 <footer>Pictures are loaded from Pinterest and belong to their owners. Select one to open its Pin.</footer></body></html>`;
 }
 
+/** Looks up every Pin, drops the ones that can't be shown, and numbers the rest from 1. */
+export async function collect({ title, directions }, fetchImpl = fetch) {
+  const seen = new Set();
+  const skipped = [];
+  const found = await Promise.all(
+    directions.map(async ({ pins, ...direction }) => ({
+      ...direction,
+      pins: await Promise.all(pins.map((address) => lookUp(address, fetchImpl))),
+    })),
+  );
+  let number = 0;
+  for (const direction of found) {
+    direction.pins = direction.pins.filter((p) => {
+      if (p.problem) skipped.push({ pin: p.address, reason: p.problem });
+      if (p.problem || seen.has(p.id)) return false;
+      p.number = ++number;
+      return seen.add(p.id);
+    });
+  }
+  const filled = found.filter((d) => d.pins.length > 0);
+  if (filled.length === 0) {
+    throw new Error(`None of those Pins has a picture to show. ${skipped[0] ? `First problem: ${skipped[0].reason}.` : ""}`);
+  }
+  return { board: { title, directions: filled }, skipped };
+}
+
 /** Serves picture boards to this computer only, for as long as the connector runs. */
 export class BoardServer {
   #boards = new Map();
   #listening;
-
-  constructor(fetchImpl = fetch) {
-    this.fetch = fetchImpl;
-  }
 
   #start() {
     this.#listening ??= new Promise((resolve, reject) => {
@@ -121,34 +143,12 @@ export class BoardServer {
     return this.#listening;
   }
 
-  async show({ title, directions }) {
-    const seen = new Set();
-    const skipped = [];
-    const found = await Promise.all(
-      directions.map(async ({ pins, ...direction }) => ({
-        ...direction,
-        pins: await Promise.all(pins.map((address) => lookUp(address, this.fetch))),
-      })),
-    );
-    for (const direction of found) {
-      direction.pins = direction.pins.filter((p) => {
-        if (p.problem) skipped.push({ pin: p.address, reason: p.problem });
-        if (p.problem || seen.has(p.id)) return false;
-        return seen.add(p.id);
-      });
-    }
-    const filled = found.filter((d) => d.pins.length > 0);
-    if (filled.length === 0) {
-      throw new Error(`None of those Pins has a picture to show. ${skipped[0]?.reason ? `First problem: ${skipped[0].reason}.` : ""}`);
-    }
+  /** Returns the address of a page showing the board. */
+  async show(board) {
     const port = await this.#start();
     const key = randomBytes(16).toString("hex");
-    this.#boards.set(key, { title, directions: filled });
+    this.#boards.set(key, board);
     if (this.#boards.size > MAX_BOARDS) this.#boards.delete(this.#boards.keys().next().value);
-    return {
-      url: `http://127.0.0.1:${port}/${key}`,
-      shown: filled.map((d) => ({ direction: d.name, pictures: d.pins.length })),
-      skipped,
-    };
+    return `http://127.0.0.1:${port}/${key}`;
   }
 }

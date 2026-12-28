@@ -1,8 +1,8 @@
 {
   "name": "pinterest-inspiration",
   "displayName": "Pinterest Inspiration (unofficial)",
-  "version": "0.3.0",
-  "description": "Finds ideas on Pinterest and shows them as pictures beside your chat. Unofficial: not made or endorsed by Pinterest.",
+  "version": "0.4.0",
+  "description": "Finds ideas on Pinterest and shows them as pictures in your chat, with \"More like this\" on each. Unofficial: not made or endorsed by Pinterest.",
   "keywords": [
     "pinterest",
     "inspiration",

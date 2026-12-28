@@ -1,12 +1,14 @@
 {
   "name": "pinterest-inspiration",
   "description": "Find ideas on Pinterest from Claude. Unofficial.",
-  "owner": { "name": "Pinterest Inspiration (unofficial)" },
+  "owner": {
+    "name": "Pinterest Inspiration (unofficial)"
+  },
   "plugins": [
     {
       "name": "pinterest-inspiration",
       "source": "./",
-      "description": "Finds ideas on Pinterest and shows them as pictures beside your chat. Unofficial."
+      "description": "Finds ideas on Pinterest and shows them as pictures in your chat, with \"More like this\" on each. Unofficial."
     }
   ]
 }

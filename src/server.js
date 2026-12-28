@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { BoardServer } from "./board.js";
+import { BoardServer, collect, lookUp } from "./board.js";
+import { canShowInChat, GALLERY_HTML, GALLERY_TYPE, GALLERY_URI } from "./gallery.js";
 import { imageSource } from "./image.js";
 import { startLogin } from "./login.js";
 
@@ -26,9 +27,9 @@ const READ = { readOnlyHint: true, openWorldHint: true };
 const ADD = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
 const CHANGE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true };
 
-export function createServer(client, { login = startLogin, boards = new BoardServer() } = {}) {
+export function createServer(client, { login = startLogin, boards = new BoardServer(), publicFetch = fetch } = {}) {
   const server = new McpServer(
-    { name: "pinterest-unofficial", version: "0.3.0" },
+    { name: "pinterest-unofficial", version: "0.4.0" },
     {
       instructions:
         "Works with the user's own Pinterest account: boards, Pins and analytics. It cannot read the home feed, and only apps Pinterest has given beta access can use search_pinterest. " +
@@ -156,26 +157,95 @@ export function createServer(client, { login = startLogin, boards = new BoardSer
     (query) => client.request("GET", "/search/partner/pins", { query }),
   );
 
-  tool(
-    "show_picture_board",
-    "Show picture board",
-    "Make a page that shows Pins as pictures, grouped by idea, and return its address to open for the user. The page is on this computer only and lasts until the session ends. Needs no Pinterest account. Takes addresses of single Pins, not boards or /ideas/ pages.",
+  server.registerResource(
+    "Picture gallery",
+    GALLERY_URI,
+    { mimeType: GALLERY_TYPE, description: "Shows Pins as pictures in the chat" },
+    () => ({
+      contents: [
+        {
+          uri: GALLERY_URI,
+          mimeType: GALLERY_TYPE,
+          text: GALLERY_HTML,
+          _meta: { ui: { csp: { resourceDomains: ["https://i.pinimg.com"] } } },
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "show_pictures",
     {
-      title: z.string().min(1).max(100),
-      directions: z
-        .array(
-          z.object({
-            name: z.string().min(1).max(80),
-            note: z.string().max(300).optional().describe("One sentence on what defines it"),
-            search: z.string().max(80).optional().describe("Pinterest search for more like this"),
-            pins: z.array(z.string()).min(1).max(12).describe("Pin addresses, exactly as a search returned them"),
-          }),
-        )
-        .min(1)
-        .max(6),
+      title: "Show pictures",
+      description:
+        "Show Pins to the user as numbered pictures in the chat, grouped by idea, each with a \"More like this\" button. Where the chat can't draw them, returns the address of a page with the same pictures to open instead. Needs no Pinterest account. Takes addresses of single Pins, not boards or /ideas/ pages.",
+      inputSchema: {
+        title: z.string().min(1).max(100),
+        directions: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(80),
+              note: z.string().max(300).optional().describe("One sentence on what defines it"),
+              search: z.string().max(80).optional().describe("Pinterest search for more like this"),
+              pins: z.array(z.string()).min(1).max(12).describe("Pin addresses, exactly as a search returned them"),
+            }),
+          )
+          .min(1)
+          .max(6),
+      },
+      annotations: READ,
+      _meta: { ui: { resourceUri: GALLERY_URI }, "ui/resourceUri": GALLERY_URI },
     },
-    READ,
-    (board) => boards.show(board),
+    async (args) => {
+      try {
+        const { board, skipped } = await collect(args, publicFetch);
+        const inChat = canShowInChat(server.server.getClientCapabilities());
+        const result = {
+          title: board.title,
+          shown_in_chat: inChat,
+          ...(inChat ? {} : { open_this_page_instead: await boards.show(board) }),
+          directions: board.directions.map(({ pins, ...direction }) => ({
+            ...direction,
+            pictures: pins.map(({ number, id, image, title, author }) => ({ number, id, image, title, author })),
+          })),
+          skipped,
+        };
+        return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
+      } catch (err) {
+        return { isError: true, content: [{ type: "text", text: err.message }] };
+      }
+    },
+  );
+
+  server.registerTool(
+    "look_at_pin",
+    {
+      title: "Look at Pin",
+      description:
+        "See one public Pin's picture, title and author, for example to work out what \"more like this\" means. Needs no Pinterest account.",
+      inputSchema: { pin: z.string().describe("The Pin's address") },
+      annotations: READ,
+    },
+    async ({ pin }) => {
+      try {
+        const found = await lookUp(pin, publicFetch);
+        if (found.problem) throw new Error(`Can't show that Pin: ${found.problem}.`);
+        const res = await publicFetch(found.image, { signal: AbortSignal.timeout(15_000), redirect: "error" });
+        const mimeType = res.headers.get("content-type")?.split(";")[0] ?? "";
+        const bytes = Buffer.from(await res.arrayBuffer());
+        if (!res.ok || !/^image\/(jpeg|png|webp|gif)$/.test(mimeType) || bytes.length > 2_000_000) {
+          throw new Error("Pinterest didn't return a usable picture for that Pin.");
+        }
+        return {
+          content: [
+            { type: "image", data: bytes.toString("base64"), mimeType },
+            { type: "text", text: JSON.stringify({ title: found.title, author: found.author, pin: found.link }) },
+          ],
+        };
+      } catch (err) {
+        return { isError: true, content: [{ type: "text", text: err.message }] };
+      }
+    },
   );
 
   tool(
