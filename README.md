@@ -98,8 +98,8 @@ npm run build
 npm test
 ```
 
-The plugin runs `dist/index.js`, so run the build and commit `dist` after changing anything in `src`. The tests use a fake Pinterest and need no account. To try the plugin without installing it, run `claude --plugin-dir .` in this folder.
+The plugin runs `dist/index.js`, so run the build and commit `dist` after changing anything in `src`. If a bundled library is added or updated, update `THIRD-PARTY-NOTICES.txt` too. The tests use a fake Pinterest and need no account. To try the plugin without installing it, run `claude --plugin-dir .` in this folder.
 
 ## License
 
-[MIT](LICENSE). It covers this project's own code. The wallpapers in the screenshot belong to their creators, and the libraries bundled into `dist/index.js` keep their own licenses.
+[MIT](LICENSE). It covers this project's own code. The wallpapers in the screenshot belong to their creators, and the libraries bundled into `dist/index.js` keep their own licenses, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
