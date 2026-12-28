@@ -1,5 +1,9 @@
 # Pinterest Plugin for Claude (unofficial)
 
+![Asking for Pinterest inspiration for dark theme wallpaper, answered with numbered pictures in three groups, each with a More like this button](docs/dark-wallpapers.jpg)
+
+*The plugin's gallery with real results for this request, shown in a simple chat frame. The pictures belong to their creators.*
+
 A Claude plugin that finds ideas on Pinterest and shows them as pictures in your chat. You can also connect your own Pinterest account, so Claude can work with your boards and Pins through the official [Pinterest v5 API](https://developers.pinterest.com/docs/api/v5/).
 
 This project is not made, endorsed or supported by Pinterest or Anthropic.
