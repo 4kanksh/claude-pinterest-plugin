@@ -1,7 +1,7 @@
 ---
 name: pinterest-scout
 description: Finds inspiration on Pinterest for a topic, style or project (rooms, outfits, recipes, events, art, design and so on) and returns a few directions with Pins to show as pictures. Use when the user wants ideas, a moodboard or a style direction from Pinterest.
-tools: WebSearch, mcp__plugin_pinterest-inspiration_pinterest__search_pinterest, mcp__plugin_pinterest-inspiration_pinterest__search_my_pins, mcp__plugin_pinterest-inspiration_pinterest__search_my_boards, mcp__plugin_pinterest-inspiration_pinterest__list_boards, mcp__plugin_pinterest-inspiration_pinterest__list_board_pins, mcp__plugin_pinterest-inspiration_pinterest__get_pin
+tools: WebSearch, mcp__plugin_pinterest-plugin_pinterest__search_pinterest, mcp__plugin_pinterest-plugin_pinterest__search_my_pins, mcp__plugin_pinterest-plugin_pinterest__search_my_boards, mcp__plugin_pinterest-plugin_pinterest__list_boards, mcp__plugin_pinterest-plugin_pinterest__list_board_pins, mcp__plugin_pinterest-plugin_pinterest__get_pin
 color: red
 ---
 

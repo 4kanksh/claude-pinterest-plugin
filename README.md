@@ -9,14 +9,14 @@ This project is not made, endorsed or supported by Pinterest or Anthropic.
 You need [Node.js](https://nodejs.org) 20.12 or newer. In Claude Code:
 
 ```
-/plugin install pinterest-inspiration --marketplace 4kanksh/claude-pinterest-inspiration
+/plugin install pinterest-plugin --marketplace 4kanksh/claude-pinterest-plugin
 ```
 
 From a copy on your computer:
 
 ```
-claude plugin marketplace add "/full/path/to/claude-pinterest-inspiration"
-claude plugin install pinterest-inspiration@pinterest-inspiration
+claude plugin marketplace add "/full/path/to/claude-pinterest-plugin"
+claude plugin install pinterest-plugin@pinterest-plugin
 ```
 
 The three Pinterest settings are optional. Leave them empty if you only want to find ideas.
@@ -24,7 +24,7 @@ The three Pinterest settings are optional. Leave them empty if you only want to 
 ## Find ideas
 
 ```
-/pinterest-inspiration:find a small rented balcony, low budget, lots of plants
+/pinterest-plugin:find a small rented balcony, low budget, lots of plants
 ```
 
 Or just ask: "find me some Pinterest ideas for a home office".

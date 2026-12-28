@@ -14,7 +14,7 @@ The user wants to see pictures in the chat, not a list of links and not a separa
 
 ## New ideas
 
-1. Start the `pinterest-inspiration:pinterest-scout` agent with the request and any details that matter, such as budget, size, colours or what they already dislike. Say whether to look at their own boards.
+1. Start the `pinterest-plugin:pinterest-scout` agent with the request and any details that matter, such as budget, size, colours or what they already dislike. Say whether to look at their own boards.
 2. Call this plugin's `show_pictures` tool with the agent's directions and Pin addresses.
 
 ## More like one picture

@@ -29,7 +29,7 @@ const CHANGE = { readOnlyHint: false, destructiveHint: true, idempotentHint: tru
 
 export function createServer(client, { login = startLogin, boards = new BoardServer(), publicFetch = fetch } = {}) {
   const server = new McpServer(
-    { name: "pinterest-unofficial", version: "0.4.0" },
+    { name: "pinterest-unofficial", version: "0.5.0" },
     {
       instructions:
         "Works with the user's own Pinterest account: boards, Pins and analytics. It cannot read the home feed, and only apps Pinterest has given beta access can use search_pinterest. " +

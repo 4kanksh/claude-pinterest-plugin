@@ -270,7 +270,7 @@ test("lets Claude look at one Pin's picture", async () => {
 
 test("the agent can only use read-only connector tools that exist", async () => {
   const agent = await readFile(new URL("../agents/pinterest-scout.md", import.meta.url), "utf8");
-  const names = [...agent.matchAll(/mcp__plugin_pinterest-inspiration_pinterest__(\w+)/g)].map((m) => m[1]);
+  const names = [...agent.matchAll(/mcp__plugin_pinterest-plugin_pinterest__(\w+)/g)].map((m) => m[1]);
   assert.ok(names.length > 0);
   const server = await readFile(new URL("../src/server.js", import.meta.url), "utf8");
   for (const name of names) {

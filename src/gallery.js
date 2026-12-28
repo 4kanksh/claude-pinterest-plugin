@@ -1,4 +1,4 @@
-export const GALLERY_URI = "ui://pinterest-inspiration/gallery.html";
+export const GALLERY_URI = "ui://pinterest-plugin/gallery.html";
 export const GALLERY_TYPE = "text/html;profile=mcp-app";
 
 /** True when the app Claude runs in can draw this plugin's gallery inside the chat. */
@@ -107,7 +107,7 @@ function view() {
 
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "pinterest-inspiration", version: "1" },
+    appInfo: { name: "pinterest-plugin", version: "1" },
     appCapabilities: {},
   }).then((result) => {
     useTheme(result?.hostContext);
