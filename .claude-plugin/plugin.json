@@ -3,6 +3,7 @@
   "displayName": "Pinterest Plugin (unofficial)",
   "version": "0.5.0",
   "description": "Finds ideas on Pinterest and shows them as pictures in your chat, with \"More like this\" on each. Unofficial: not made or endorsed by Pinterest.",
+  "license": "MIT",
   "keywords": [
     "pinterest",
     "inspiration",
