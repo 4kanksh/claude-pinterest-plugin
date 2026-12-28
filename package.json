@@ -1,0 +1,26 @@
+{
+  "name": "pinterest-inspiration-unofficial",
+  "version": "0.3.0",
+  "description": "Unofficial Pinterest plugin for Claude: an inspiration agent plus a connector built on the official Pinterest v5 API.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "pinterest-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "login": "node src/login.js",
+    "build": "esbuild src/index.js --bundle --platform=node --format=esm --target=node20 --legal-comments=eof --outfile=dist/index.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "pinterest-inspiration",
+  "displayName": "Pinterest Inspiration (unofficial)",
+  "version": "0.3.0",
+  "description": "Finds ideas on Pinterest and shows them as pictures beside your chat. Unofficial: not made or endorsed by Pinterest.",
+  "keywords": [
+    "pinterest",
+    "inspiration",
+    "ideas",
+    "moodboard"
+  ],
+  "userConfig": {
+    "app_id": {
+      "type": "string",
+      "title": "Pinterest app ID (optional)",
+      "description": "Only needed to use your own boards and Pins. From your app at developers.pinterest.com/apps."
+    },
+    "app_secret": {
+      "type": "string",
+      "title": "Pinterest app secret (optional)",
+      "description": "Goes with the app ID.",
+      "sensitive": true
+    },
+    "access_token": {
+      "type": "string",
+      "title": "Pinterest access token (optional)",
+      "description": "For a quick read-only trial instead of the app ID and secret. Lasts 24 hours.",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "pinterest": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/dist/index.js"
+      ],
+      "env": {
+        "PINTEREST_APP_ID": "${user_config.app_id}",
+        "PINTEREST_APP_SECRET": "${user_config.app_secret}",
+        "PINTEREST_ACCESS_TOKEN": "${user_config.access_token}"
+      }
+    }
+  }
+}
