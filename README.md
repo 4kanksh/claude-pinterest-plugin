@@ -1,4 +1,4 @@
-# Pinterest Inspiration for Claude (unofficial)
+# Pinterest Plugin for Claude (unofficial)
 
 A Claude plugin that finds ideas on Pinterest and shows them as pictures beside your chat. You can also connect your own Pinterest account, so Claude can work with your boards and Pins through the official [Pinterest v5 API](https://developers.pinterest.com/docs/api/v5/).
 
